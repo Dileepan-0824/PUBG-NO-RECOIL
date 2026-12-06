@@ -992,6 +992,17 @@ local function WaitWhileFiring(deadline, button_ready_at)
     return false
 end
 
+local function RepeatPressIfHeld(pulse_ms)
+    -- After our own release, G HUB can report LMB up even during a physical hold.
+    local held = IsMouseButtonPressed(1)
+    ReleaseMouseButton(1)
+    if not held then return false end
+    Sleep(pulse_ms)
+    if not IsAimingActive() or CheckEmergencyInterrupt() then return false end
+    PressMouseButton(1)
+    return true
+end
+
 -- Scale successive taps from the vertical keys in per_shot_recoil_curves.json.
 -- The square root damps the raw game curve relative to the calibrated opening pull.
 local function ExecuteDMRRecoil(w)
@@ -1018,20 +1029,18 @@ local function ExecuteDMRRecoil(w)
         -- Spread the pull across the kick following each tap. Absolute deadlines
         -- keep these steps inside the existing interval between button presses.
         local spacing = math.floor(t.delay / (2 * t.steps))
+        local held = true
         for step = 1, t.steps do
             local due = shot_time + settle_ms + (step - 1) * spacing
-            if not WaitWhileFiring(due, button_ready_at) or GetRunningTime() >= shot_time + t.delay then break end
+            held = WaitWhileFiring(due, button_ready_at)
+            if not held or GetRunningTime() >= shot_time + t.delay then break end
             ApplySubPixelMove(side / t.steps, pull / t.steps)
         end
-        if not DMR_AUTO_TAP or rounds_left == 0 or emergency_off_requested then break end
+        if not held or not DMR_AUTO_TAP or rounds_left == 0 or emergency_off_requested then break end
         if not WaitWhileFiring(shot_time + t.delay - pulse_ms) then break end
 
-        ReleaseMouseButton(1)
-        did_virtual_press = false
-        Sleep(pulse_ms)
-        if not IsAimingActive() or CheckEmergencyInterrupt() then break end
-        PressMouseButton(1)
-        did_virtual_press = true
+        did_virtual_press = RepeatPressIfHeld(pulse_ms)
+        if not did_virtual_press then break end
         shot_time = GetRunningTime()
         button_ready_at = shot_time + t.button_poll_ms
     end
@@ -1097,14 +1106,8 @@ local function ExecuteBurstRecoil(w)
 
         if burst_index > 1 then
             if not IsMouseButtonPressed(1) or CheckEmergencyInterrupt() then break end
-            ReleaseMouseButton(1)
-            Sleep(pulse_ms)
-            if not IsAimingActive() or CheckEmergencyInterrupt() then
-                did_virtual_press = false
-                break
-            end
-            PressMouseButton(1)
-            did_virtual_press = true
+            did_virtual_press = RepeatPressIfHeld(pulse_ms)
+            if not did_virtual_press then break end
             Sleep(settle_ms)
         end
 
