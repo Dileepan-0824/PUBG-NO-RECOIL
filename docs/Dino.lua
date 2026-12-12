@@ -6,7 +6,7 @@
 --  __/ (  | (  |         | |_| | | | | | (_) |
 -- /__.-'|_|--|_|         |____/|_|_| |_|\___/ 
 --
--- DINO V11 - UE4 CUBIC HERMITE SPLINE BALLISTIC ENGINE FOR PUBG PC (LOGITECH G HUB)
+-- DINO V12 - UE4 CUBIC HERMITE SPLINE BALLISTIC ENGINE FOR PUBG PC (LOGITECH G HUB)
 -------------------------------------------------------------------------------------------------------------------------
 
 -------------------------------------------------------------------------------------------------------------------------
@@ -16,7 +16,7 @@
 local MOUSE_DPI = 800
 local SensSetting = 1.00
 
--- Vertical-only trims . Tune in 0.01 steps for your ADS settings.
+-- Vertical-only trims. Tune in 0.01 steps for your ADS settings.
 local SprayVerticalGain = 1.04  -- Full-auto and burst
 local DMRVerticalGain   = 1.05  -- Per tap, independent of the refire cadence
 
@@ -46,8 +46,8 @@ local ENABLE_LOGGING            = true   -- Print telemetry and weapon profiles 
 -- [2] WEAPON TUNING PROFILES (USER SENSITIVITY ANCHORED )
 -------------------------------------------------------------------------------------------------------------------------
 -- • stand       : Standing vertical multiplier calibrated to user's 800 DPI / SensSetting = 1.00 baseline
--- • crouch      : Exact PUBG game-file RecoilModifier_Crouch ratio (0.88 Beryl/Mutant, 0.86 AUG, 0.84 ARs, 0.85 SMGs, 0.56 LMGs)
--- • prone       : Exact PUBG game-file RecoilModifier_Prone ratio
+-- • crouch      : Crouched pull scale, including the standing baseline
+-- • prone       : Prone pull scale, including the standing baseline
 -- • att_scale   : Vertical attachment multiplier from ATTACH_POOLS (Compensator + Foregrip + Stock)
 -- • att_h_scale : Horizontal attachment multiplier from ATTACH_POOLS
 -- • h_bias      : Directional counter-drift micro-bias (+ = counters Left gun drift, - = counters Right gun drift)
@@ -79,18 +79,18 @@ local WeaponTuner = {
     MP9      = { stand = 2.26, crouch = 1.92, prone = 1.58, att_scale = 1.00, att_h_scale = 0.80, h_bias =  0.000, is_smg = true },
     JS9      = { stand = 2.31, crouch = 1.96, prone = 1.62, att_scale = 0.80, att_h_scale = 0.75, h_bias = -0.015, is_smg = true },
 
-    -- Light Machine Guns (Update 44.1 Calibrated with Full-Magazine Sustained Relief)
-    M249     = { stand = 1.84, crouch = 1.02, prone = 0.45, att_scale = 0.86, att_h_scale = 0.92, h_bias =  0.000 },
-    MG3      = { stand = 1.76, crouch = 0.88, prone = 0.48, att_scale = 1.00, att_h_scale = 1.00, h_bias =  0.000, is_762 = true },
-    RPD      = { stand = 2.04, crouch = 1.18, prone = 0.48, att_scale = 0.82, att_h_scale = 0.92, h_bias =  0.000, is_762 = true },
+    -- LMG stance values = V11 standing scale x stanceMod / standMod (PUBGIntel 44.1).
+    M249     = { stand = 1.84, crouch = 1.104, prone = 0.44978, att_scale = 0.86, att_h_scale = 0.92, h_bias =  0.000 },
+    MG3      = { stand = 1.76, crouch = 1.03529, prone = 0.54871, att_scale = 1.00, att_h_scale = 1.00, h_bias =  0.000, is_762 = true },
+    RPD      = { stand = 2.04, crouch = 1.224, prone = 0.49867, att_scale = 0.82, att_h_scale = 0.92, h_bias =  0.000, is_762 = true },
 
     -- Designated Marksman Rifles (Per-Shot Spline Escalation & Frame-Safe Refire Cadence)
-    DRAGUNOV = { stand = 1.00, crouch = 0.75, prone = 0.55, att_scale = 0.72, att_h_scale = 0.72, pull = 36, h_pull =  0.0, steps = 4, button_poll_ms = 46, delay = 345 },
-    SLR      = { stand = 1.00, crouch = 0.75, prone = 0.55, att_scale = 0.72, att_h_scale = 0.72, pull = 30, h_pull =  0.0, steps = 4, button_poll_ms = 38, delay = 195 },
-    SKS      = { stand = 1.00, crouch = 0.75, prone = 0.55, att_scale = 0.76, att_h_scale = 0.72, pull = 26, h_pull =  0.0, steps = 4, button_poll_ms = 38, delay = 195 },
+    DRAGUNOV = { stand = 1.00, crouch = 0.75, prone = 0.55, att_scale = 0.72, att_h_scale = 0.72, pull = 36, h_pull =  0.0, steps = 4, delay = 345 },
+    SLR      = { stand = 1.00, crouch = 0.75, prone = 0.55, att_scale = 0.72, att_h_scale = 0.72, pull = 30, h_pull =  0.0, steps = 4, delay = 195 },
+    SKS      = { stand = 1.00, crouch = 0.75, prone = 0.55, att_scale = 0.76, att_h_scale = 0.72, pull = 26, h_pull =  0.0, steps = 4, delay = 195 },
     MK14     = { stand = 4.10, crouch = 3.07, prone = 2.15, att_scale = 0.72, att_h_scale = 0.72, h_bias =  0.045, is_762 = true },
-    MINI14   = { stand = 1.00, crouch = 0.75, prone = 0.55, att_scale = 0.80, att_h_scale = 0.90, pull = 17, h_pull =  0.0, steps = 4, button_poll_ms = 38, delay = 195 },
-    MK12     = { stand = 1.00, crouch = 0.75, prone = 0.20, att_scale = 0.70, att_h_scale = 0.90, pull = 16, h_pull =  0.0, steps = 4, button_poll_ms = 38, delay = 195 },
+    MINI14   = { stand = 1.00, crouch = 0.75, prone = 0.55, att_scale = 0.80, att_h_scale = 0.90, pull = 19, h_pull =  0.0, steps = 4, delay = 195 },
+    MK12     = { stand = 1.00, crouch = 0.75, prone = 0.20, att_scale = 0.70, att_h_scale = 0.90, pull = 18, h_pull =  0.0, steps = 4, delay = 195 },
     VSS      = { stand = 2.25, crouch = 1.69, prone = 1.25, att_scale = 0.85, att_h_scale = 0.85, h_bias =  0.000, is_smg = true },
 }
 
@@ -173,6 +173,35 @@ local KeyboardBinds = {
 -------------------------------------------------------------------------------------------------------------------------
 
 local UE4Splines = {
+    -- Archived battlegrounds.party/weapons/raw/C_Recoil_{Groza,VSS}.json.
+    -- Only the normalized shapes are used. Base scales match V11 extended-mag totals.
+    GROZA = {
+        v = {
+            { t = 0.00000000, v = 0.40000000, at = -0.02227186, lt = -0.02227317, m = "C" },
+            { t = 0.50000000, v = 0.55000000, at = 0.60638420, lt = 0.60638200, m = "C" },
+            { t = 1.80000000, v = 0.80000000, at = 0.02263428, lt = 0.02263236, m = "C" },
+            { t = 3.31354237, v = 1.02716200, at = 0.36665744, lt = 0.36666280, m = "C" },
+        },
+        h = {
+            { t = 0.00000000, v = 0.09000000, at = 0.03806241, lt = 0.03806249, m = "C" },
+            { t = 0.15000000, v = 0.10000000, at = 0.14559479, lt = 0.14559450, m = "C" },
+            { t = 0.65000000, v = 0.14000000, at = 0.10283546, lt = 0.10283909, m = "C" },
+            { t = 1.55000000, v = 0.16000000, at = 0.03583730, lt = 0.03583686, m = "C" },
+            { t = 2.75000000, v = 0.33000000, at = 0.32337946, lt = 0.32337874, m = "C" },
+        },
+    },
+    VSS = {
+        v = {
+            { t = 0.00000000, v = 0.20000000, at = 0.00000000, lt = 0.00000000, m = "C" },
+            { t = 0.35809670, v = 0.22000000, at = 0.20321876, lt = 0.20321876, m = "C" },
+            { t = 1.49358761, v = 0.50352500, at = 0.06059914, lt = 0.06059881, m = "C" },
+            { t = 3.47821569, v = 0.80000000, at = 0.16773237, lt = 0.16773346, m = "C" },
+        },
+        h = {
+            { t = 0.77481600, v = 0.06000000, at = 0.08898970, lt = 0.08899176, m = "C" },
+            { t = 2.50000000, v = 0.25000000, at = 0.03219847, lt = 0.03219817, m = "C" },
+        },
+    },
     DRAGUNOV = {
         v = {
             { t = 0, v = 0.72, at = 0.11842197, lt = 0, m = "C" },
@@ -415,6 +444,7 @@ local UE4Splines = {
             { t = 3.000000, v = 0.200000, at = 0.042704, lt = 0.126099, m = "C" },
         }
     },
+    -- Archived C_Recoil_SMG_P90.json matches these MP9 keys to six decimals.
     MP9 = {
         v = {
             { t = 0.000000, v = 0.420000, at = 0.043400, lt = 0.043398, m = "C" },
@@ -550,7 +580,7 @@ local function GenerateSplineSpray(spline_name, base_scale, rsv, tick_ms, ticks)
 end
 
 -- Generates progressive horizontal bias curve scaled along the weapon's UE4 horizontal spline h(t)
-local function GenerateSplineHorizontalBias(spline_name, bias_strength, tick_ms, ticks, lock_ticks)
+local function GenerateSplineHorizontalBias(spline_name, bias_strength, tick_ms, ticks, lock_ticks, max_scale)
     local curve = {}
     bias_strength = bias_strength or 0.0
     if math.abs(bias_strength) < 0.001 then
@@ -571,12 +601,13 @@ local function GenerateSplineHorizontalBias(spline_name, bias_strength, tick_ms,
 
     for i = 1, ticks do
         if i <= lock_ticks then
-            -- Opening headshot lock (first ~130ms dead-center)
+            -- Delay sideways correction during the opening shots
             curve[i] = 0.0
         else
             local t = (i * tick_ms) / 1000.0
             local sp_h = SampleCubicSpline(h_keys, t)
-            local h_scale = (sp_h / h_ref) ^ 0.35
+            -- Wider spread does not indicate stronger drift in one direction.
+            local h_scale = math.min(max_scale or 1.0, (sp_h / h_ref) ^ 0.35)
             if i <= (lock_ticks + ramp_span) then
                 local progress = (i - lock_ticks) / ramp_span
                 curve[i] = bias_strength * progress * h_scale
@@ -600,7 +631,7 @@ local Weapons = {
         tuner = WeaponTuner.M416
     },
     [BIND_BERRYL] = {
-        name = "Beryl M762", type = "AUTO", caliber = "7.62", rpm = 700, tbs_ms = 85.7, tick_ms = 17, rsv = 16.5,
+        name = "Beryl M762", type = "AUTO", caliber = "7.62", rpm = 700, tbs_ms = 85.714, tick_ms = 17, rsv = 16.5,
         mag_rounds = 42, reload_ms = 2250,
         v_curve = GenerateSplineSpray("BERRYL", 4.798, 16.5, 17, 360),
         h_curve = GenerateSplineHorizontalBias("BERRYL", WeaponTuner.BERRYL.h_bias, 17, 360, 8),
@@ -614,14 +645,14 @@ local Weapons = {
         tuner = WeaponTuner.AKM
     },
     [BIND_AUG] = {
-        name = "AUG A3", type = "AUTO", caliber = "5.56", rpm = 720, tbs_ms = 83.3, tick_ms = 17, rsv = 10.0,
+        name = "AUG A3", type = "AUTO", caliber = "5.56", rpm = 720, tbs_ms = 83.333, tick_ms = 17, rsv = 10.0,
         mag_rounds = 42, reload_ms = 3000,
         v_curve = GenerateSplineSpray("AUG", 4.385, 10.0, 17, 360),
         h_curve = GenerateSplineHorizontalBias("AUG", WeaponTuner.AUG.h_bias, 17, 360, 9),
         tuner = WeaponTuner.AUG
     },
     [BIND_ACE32] = {
-        name = "ACE32", type = "AUTO", caliber = "7.62", rpm = 680, tbs_ms = 88.2, tick_ms = 17, rsv = 15.0,
+        name = "ACE32", type = "AUTO", caliber = "7.62", rpm = 680, tbs_ms = 88.235, tick_ms = 17, rsv = 15.0,
         mag_rounds = 42, reload_ms = 2700,
         v_curve = GenerateSplineSpray("ACE32", 4.443, 15.0, 17, 360),
         h_curve = GenerateSplineHorizontalBias("ACE32", WeaponTuner.ACE32.h_bias, 17, 360, 8),
@@ -658,12 +689,12 @@ local Weapons = {
     [BIND_GROZA] = {
         name = "Groza", type = "AUTO", caliber = "7.62", rpm = 750, tbs_ms = 80.0, tick_ms = 16, rsv = 14.0,
         mag_rounds = 42, reload_ms = 2250,
-        v_curve = GenerateSplineSpray("BERRYL", 4.886, 14.0, 16, 360),
-        h_curve = GenerateSplineHorizontalBias("BERRYL", WeaponTuner.GROZA.h_bias, 16, 360, 8),
+        v_curve = GenerateSplineSpray("GROZA", 4.785524, 14.0, 16, 360),
+        h_curve = GenerateSplineHorizontalBias("GROZA", WeaponTuner.GROZA.h_bias, 16, 360, 8),
         tuner = WeaponTuner.GROZA
     },
     [BIND_FAMAS] = {
-        name = "FAMAS G2", type = "AUTO", caliber = "5.56", rpm = 900, tbs_ms = 66.7, tick_ms = 13, rsv = 10.0,
+        name = "FAMAS G2", type = "AUTO", caliber = "5.56", rpm = 900, tbs_ms = 66.66, tick_ms = 13, rsv = 10.0,
         mag_rounds = 42, reload_ms = 2700,
         v_curve = GenerateSplineSpray("FAMAS", 3.313, 10.0, 13, 420),
         h_curve = GenerateSplineHorizontalBias("FAMAS", WeaponTuner.FAMAS.h_bias, 13, 420, 10),
@@ -688,7 +719,7 @@ local Weapons = {
 
     -- Submachine Guns ( UE4 Spline Calibrated)
     [BIND_UMP45] = {
-        name = "UMP45 (UMP9)", type = "AUTO", caliber = "9mm", rpm = 670, tbs_ms = 89.6, tick_ms = 18, rsv = 10.0,
+        name = "UMP45 (UMP9)", type = "AUTO", caliber = "9mm", rpm = 670, tbs_ms = 89.552, tick_ms = 18, rsv = 10.0,
         mag_rounds = 37, reload_ms = 2550,
         v_curve = GenerateSplineSpray("UMP9", 3.129, 10.0, 18, 340),
         h_curve = GenerateSplineHorizontalBias("UMP9", WeaponTuner.UMP45.h_bias, 18, 340, 8),
@@ -737,7 +768,7 @@ local Weapons = {
         tuner = WeaponTuner.MP9
     },
     [BIND_JS9] = {
-        name = "JS9", type = "AUTO", caliber = "9mm", rpm = 900, tbs_ms = 66.7, tick_ms = 13, rsv = 11.0,
+        name = "JS9", type = "AUTO", caliber = "9mm", rpm = 900, tbs_ms = 66.66, tick_ms = 13, rsv = 11.0,
         mag_rounds = 42, reload_ms = 2100,
         v_curve = GenerateSplineSpray("JS9", 3.300, 11.0, 13, 380),
         h_curve = GenerateSplineHorizontalBias("JS9", WeaponTuner.JS9.h_bias, 13, 380, 10),
@@ -787,10 +818,12 @@ local Weapons = {
         tuner = WeaponTuner.SKS
     },
     [BIND_MK14] = {
-        name = "Mk14 EBR", type = "AUTO", caliber = "7.62", rpm = 670, tbs_ms = 90.0, tick_ms = 15, rsv = 11.5,
-        mag_rounds = 22, reload_ms = 2780,
+        name = "Mk14 EBR", type = "AUTO", caliber = "7.62", rpm = 400, tbs_ms = 150.0, tick_ms = 25, rsv = 11.5,
+        mag_rounds = 22, reload_ms = 2780, opening_ms = 1,
+        -- V11 sampled six 15 ms steps per shot. Play those same six steps over
+        -- the Mk14's 150 ms interval, starting with just 1 ms of movement.
         v_curve = GenerateSplineSpray("BERRYL", 5.175, 11.5, 15, 360),
-        h_curve = GenerateSplineHorizontalBias("BERRYL", WeaponTuner.MK14.h_bias, 15, 360, 8),
+        h_curve = GenerateSplineHorizontalBias("BERRYL", WeaponTuner.MK14.h_bias, 15, 360, 8, math.huge),
         tuner = WeaponTuner.MK14
     },
     [BIND_MINI14] = {
@@ -808,8 +841,8 @@ local Weapons = {
     [BIND_VSS] = {
         name = "VSS Vintorez", type = "AUTO", caliber = "9mm", rpm = 700, tbs_ms = 85.7, tick_ms = 17, rsv = 10.5,
         mag_rounds = 22, reload_ms = 2100,
-        v_curve = GenerateSplineSpray("UMP9", 3.007, 10.5, 17, 360),
-        h_curve = GenerateSplineHorizontalBias("UMP9", WeaponTuner.VSS.h_bias, 17, 360, 8),
+        v_curve = GenerateSplineSpray("VSS", 2.794777, 10.5, 17, 360),
+        h_curve = GenerateSplineHorizontalBias("VSS", WeaponTuner.VSS.h_bias, 17, 360, 8),
         tuner = WeaponTuner.VSS
     },
 }
@@ -825,7 +858,7 @@ local current_weapon = nil
 local remainder_x = 0.0
 local remainder_y = 0.0
 
-local spray_tick_count = 0
+local spray_phase_ms = 0
 local last_tick_time = 0
 local last_macro_end_time = 0
 local rounds_left = 0
@@ -851,14 +884,14 @@ local function LogBanner()
     LogMessage(" __/ (  | (  |         | |_| | | | | | (_) |")
     LogMessage("/__.-'|_|--|_|         |____/|_|_| |_|\\___/ ")
     LogMessage("")
-    LogMessage("[DINO V11] UE4 CUBIC SPLINE BALLISTIC ENGINE FOR PUBG PC")
+    LogMessage("[DINO V12] UE4 CUBIC SPLINE BALLISTIC ENGINE FOR PUBG PC")
     LogMessage("----------------------------------------------------------------")
 end
 
 local function ResetSprayState()
     remainder_x = 0.0
     remainder_y = 0.0
-    spray_tick_count = 0
+    spray_phase_ms = 0
     last_tick_time = 0
 end
 
@@ -896,16 +929,6 @@ local function CheckEmergencyInterrupt()
     return false
 end
 
--- Safely cleans up virtual LMB state and re-enables primary button events without self-retriggering OnEvent
-local function CleanupAutoTrigger(did_virtual_press)
-    if did_virtual_press then
-        ReleaseMouseButton(1)
-        Sleep(10)
-    end
-    EnablePrimaryMouseButtonEvents(true)
-    last_macro_end_time = GetRunningTime()
-end
-
 -- Evaluates real-time Standing / Crouching / Prone & Separate Vertical/Horizontal Attachment Multipliers
 local function GetRecoilModifiers(tuner)
     local stance_mult
@@ -933,74 +956,108 @@ local function GetRecoilModifiers(tuner)
     return stance_mult, att_v_mult, att_h_mult
 end
 
--- Each curve entry is a displacement for one nominal tick. Pay each due entry
--- once, including when Sleep wakes between deadlines or misses a tick.
+-- Each entry is displacement over one tick. Integrate only the fraction
+-- elapsed since the last wake, even when a delay crosses a tick boundary.
 local function ExecuteAutoRecoil(w)
     local started = GetRunningTime()
-    local time_gap = started - last_tick_time
-    if time_gap > 380 then
+    local gap = started - last_tick_time
+    if gap >= 380 then
         ResetSprayState()
-    elseif time_gap > 200 and spray_tick_count > 40 then
-        spray_tick_count = 10
+    elseif gap > 200 then
+        -- Fade the retained phase smoothly across V11's recovery window.
+        spray_phase_ms = math.floor(spray_phase_ms * (380 - gap) / 180)
     end
 
-    local tick_ms = w.tick_ms
-    local next_tick = started
-    local last_shot = started + (rounds_left - 1) * w.tbs_ms
+    local tick = w.tick_ms
+    local opening = spray_phase_ms + (w.opening_ms or tick)
+    local duration = (rounds_left - 1) * w.tbs_ms
+    local last_shot = started + duration
+    -- Stop at the last full curve step before or on the final shot.
+    local limit = opening + math.floor(duration / tick) * tick
     local max_ticks = #w.v_curve
-    -- After a long stall, advance the curve but limit catch-up to one shot.
-    local max_catch_up = math.max(1, math.floor(w.tbs_ms / tick_ms))
+    local catch_up_ms = math.floor(w.tbs_ms)
 
     while IsMouseButtonPressed(1) and IsAimingActive() and not CheckEmergencyInterrupt() do
         local now = GetRunningTime()
         if now > last_shot then break end
-        if now >= next_tick then
-            local due = 1 + math.floor((now - next_tick) / tick_ms)
-            local deliver = math.min(due, max_catch_up)
-            next_tick = next_tick + due * tick_ms
-            spray_tick_count = spray_tick_count + due - deliver
-
+        local target = math.min(limit, opening + now - started)
+        if target > spray_phase_ms then
             local stance, att_v, att_h = GetRecoilModifiers(w.tuner)
             local v_scale = stance * att_v * SensSetting * SprayVerticalGain
             local h_scale = stance * att_h * SensSetting * HorizontalStrength
-            for i = 1, deliver do
+            -- Discard stale pull after a stall longer than one shot interval.
+            spray_phase_ms = math.max(spray_phase_ms, target - catch_up_ms)
+            while spray_phase_ms < target do
                 if GetRunningTime() > last_shot or not IsMouseButtonPressed(1) then break end
-                spray_tick_count = spray_tick_count + 1
-                local idx = math.min(spray_tick_count, max_ticks)
-                ApplySubPixelMove(w.h_curve[idx] * h_scale, w.v_curve[idx] * v_scale)
+                local index = math.floor(spray_phase_ms / tick) + 1
+                local stop = math.min(target, index * tick)
+                local fraction = (stop - spray_phase_ms) / tick
+                local sample = math.min(index, max_ticks)
+                ApplySubPixelMove(w.h_curve[sample] * h_scale * fraction,
+                                  w.v_curve[sample] * v_scale * fraction)
+                spray_phase_ms = stop
             end
         end
-        Sleep(math.max(1, math.min(3, next_tick - GetRunningTime())))
+        if now >= last_shot then break end
+        -- Request 1 ms updates. Elapsed time above controls the actual pull.
+        Sleep(1)
     end
 
     last_tick_time = GetRunningTime()
     local fired = 1 + math.floor((last_tick_time - started) / w.tbs_ms)
     rounds_left = math.max(0, rounds_left - fired)
-    last_macro_end_time = last_tick_time
 end
 
-local function WaitWhileFiring(deadline, button_ready_at)
-    while IsAimingActive() and not CheckEmergencyInterrupt() do
-        local now = GetRunningTime()
-        if (not button_ready_at or now >= button_ready_at) and not IsMouseButtonPressed(1) then
-            return false
-        end
-        local remaining = deadline - now
+local function TriggerHeld()
+    return recoil_active and IsAimingActive() and not CheckEmergencyInterrupt()
+        and IsMouseButtonPressed(1)
+end
+
+local function WaitWhileFiring(deadline)
+    while TriggerHeld() do
+        local remaining = deadline - GetRunningTime()
         if remaining <= 0 then return true end
-        Sleep(math.min(remaining, 8))
+        Sleep(math.min(remaining, 4))
     end
     return false
 end
 
-local function RepeatPressIfHeld(pulse_ms)
-    -- After our own release, G HUB can report LMB up even during a physical hold.
-    local held = IsMouseButtonPressed(1)
+local repeat_button_down = false
+
+local function ReleaseRepeatButton()
+    if repeat_button_down then
+        ReleaseMouseButton(1)
+        repeat_button_down = false
+        Sleep(8) -- Give G Hub time to apply the release before reading LMB.
+    end
+end
+
+-- LMB is both the trigger and the output. End each repeat on the down
+-- edge so G Hub can report the user's next release. Keep the two calls
+-- adjacent: sleeping in between can overwrite a release during that sleep.
+local function RepeatClickAt(deadline)
+    if not WaitWhileFiring(deadline) then return nil end
+    local pressed_at = GetRunningTime()
+    if not TriggerHeld() then return nil end
+    repeat_button_down = true
     ReleaseMouseButton(1)
-    if not held then return false end
-    Sleep(pulse_ms)
-    if not IsAimingActive() or CheckEmergencyInterrupt() then return false end
     PressMouseButton(1)
-    return true
+
+    -- Let both edges settle before the caller checks LMB for the next
+    -- movement. The deadline for the next repeat stays tied to the press.
+    Sleep(8)
+    return pressed_at
+end
+
+local function RunAutoTrigger(execute, w)
+    EnablePrimaryMouseButtonEvents(false)
+    local ok, err = pcall(execute, w)
+    ReleaseRepeatButton()
+    EnablePrimaryMouseButtonEvents(true)
+    if not ok then
+        emergency_off_requested = true
+        LogMessage("[DINO V12] Auto-tap stopped: " .. tostring(err))
+    end
 end
 
 -- Scale successive taps from the vertical keys in per_shot_recoil_curves.json.
@@ -1008,16 +1065,14 @@ end
 local function ExecuteDMRRecoil(w)
     local t = w.tuner
     local shot = 0
-    local pulse_ms = 12
     local settle_ms = 6
-    local did_virtual_press = false
     local shot_time = GetRunningTime()
-    -- V10 first read LMB after the synthetic press settled (6 ms) and four
-    -- recoil steps had elapsed (4 x 8 ms, or 4 x 10 ms for the Dragunov).
-    local button_ready_at
-    if DMR_AUTO_TAP then EnablePrimaryMouseButtonEvents(false) end
 
-    while rounds_left > 0 and WaitWhileFiring(shot_time, button_ready_at) do
+    while rounds_left > 0 and TriggerHeld() do
+        if shot > 0 then
+            shot_time = RepeatClickAt(shot_time + t.delay)
+            if not shot_time then break end
+        end
         local stance, att_v, att_h = GetRecoilModifiers(t)
         local phase = shot * w.tbs_ms / 1000
         local ratio = SampleCubicSpline(w.tap_curve, phase) / w.tap_curve[1].v
@@ -1029,26 +1084,17 @@ local function ExecuteDMRRecoil(w)
         -- Spread the pull across the kick following each tap. Absolute deadlines
         -- keep these steps inside the existing interval between button presses.
         local spacing = math.floor(t.delay / (2 * t.steps))
-        local held = true
         for step = 1, t.steps do
             local due = shot_time + settle_ms + (step - 1) * spacing
-            held = WaitWhileFiring(due, button_ready_at)
-            if not held or GetRunningTime() >= shot_time + t.delay then break end
+            if not WaitWhileFiring(due) then return end
+            if GetRunningTime() >= shot_time + t.delay then break end
             ApplySubPixelMove(side / t.steps, pull / t.steps)
         end
-        if not held or not DMR_AUTO_TAP or rounds_left == 0 or emergency_off_requested then break end
-        if not WaitWhileFiring(shot_time + t.delay - pulse_ms) then break end
-
-        did_virtual_press = RepeatPressIfHeld(pulse_ms)
-        if not did_virtual_press then break end
-        shot_time = GetRunningTime()
-        button_ready_at = shot_time + t.button_poll_ms
+        if not DMR_AUTO_TAP then break end
     end
-
-    CleanupAutoTrigger(did_virtual_press)
 end
 
--- Master Burst-Fire Engine (M16A4 3-rd & Mk47 Mutant 2-rd with Anti-Echo Event Suppression)
+-- Hold LMB to repeat the M16A4's three-round or the Mutant's two-round burst.
 local function ExecuteBurstRecoil(w)
     local count = w.burst_count or 2
     local v_curve = w.v_curve
@@ -1058,13 +1104,12 @@ local function ExecuteBurstRecoil(w)
 
     local burst_steps = 4
     local step_sleep = 12
-    local pulse_ms = 12
-    local settle_ms = 6
-    local cycle_cooldown = (count == 3) and 95 or 110
+    -- Preserve the original press times, measured from the start of each burst.
+    local first_interval = (count == 3) and 251 or 218
+    local repeat_interval = first_interval + 6
 
-    local stance_mult, att_v_mult, att_h_mult = GetRecoilModifiers(t)
-
-    local function CompensateBurst(burst_idx, shots, virtual_trigger)
+    local function CompensateBurst(burst_idx, shots)
+        local stance_mult, att_v_mult, att_h_mult = GetRecoilModifiers(t)
         local esc_mult = 1.00
         if esc_table then
             esc_mult = esc_table[math.min(burst_idx, #esc_table)] or 1.00
@@ -1082,10 +1127,7 @@ local function ExecuteBurstRecoil(w)
             local sub_h = total_h / burst_steps
 
             for s = 1, burst_steps do
-                -- G Hub can still report the release half of our own pulse.
-                -- Check the hold between bursts, as V10 did for virtual presses.
-                if not virtual_trigger and not IsMouseButtonPressed(1) then return false end
-                if not IsAimingActive() or CheckEmergencyInterrupt() then return false end
+                if not TriggerHeld() then return false end
                 ApplySubPixelMove(sub_h, sub_v)
                 Sleep(step_sleep)
             end
@@ -1094,36 +1136,18 @@ local function ExecuteBurstRecoil(w)
     end
 
     local burst_index = 0
-    local did_virtual_press = false
-
-    EnablePrimaryMouseButtonEvents(false)
-
-    while IsMouseButtonPressed(1) and rounds_left > 0 do
-        if not IsAimingActive() or CheckEmergencyInterrupt() then break end
-
-        burst_index = burst_index + 1
-        stance_mult, att_v_mult, att_h_mult = GetRecoilModifiers(t)
-
-        if burst_index > 1 then
-            if not IsMouseButtonPressed(1) or CheckEmergencyInterrupt() then break end
-            did_virtual_press = RepeatPressIfHeld(pulse_ms)
-            if not did_virtual_press then break end
-            Sleep(settle_ms)
+    local next_press = GetRunningTime() + first_interval
+    while rounds_left > 0 and TriggerHeld() do
+        if burst_index > 0 then
+            local pressed_at = RepeatClickAt(next_press)
+            if not pressed_at then break end
+            next_press = pressed_at + repeat_interval
         end
-
+        burst_index = burst_index + 1
         local shots = math.min(count, rounds_left)
         rounds_left = rounds_left - shots
-        -- Anchor V10's refire interval before the movement sleeps so timer
-        -- overshoot during compensation does not add another inter-burst delay.
-        local release_at = GetRunningTime() + shots * burst_steps * step_sleep + cycle_cooldown
-        if not CompensateBurst(burst_index, shots, did_virtual_press) or rounds_left == 0 then
-            break
-        end
-
-        if not WaitWhileFiring(release_at) then break end
+        if not CompensateBurst(burst_index, shots) then break end
     end
-
-    CleanupAutoTrigger(did_virtual_press)
 end
 
 -------------------------------------------------------------------------------------------------------------------------
@@ -1189,7 +1213,7 @@ local function SelectWeapon(bind_id)
         current_weapon = nil
         current_weapon_id = nil
         ResetSprayState()
-        LogMessage("[DINO V11] State: Standby")
+        LogMessage("[DINO V12] State: Standby")
         return
     end
 
@@ -1202,7 +1226,7 @@ local function SelectWeapon(bind_id)
             current_weapon = nil
             current_weapon_id = nil
             ResetSprayState()
-            LogMessage("[DINO V11] State: Standby")
+            LogMessage("[DINO V12] State: Standby")
             return
         end
     end
@@ -1212,7 +1236,7 @@ local function SelectWeapon(bind_id)
     last_fire_end = nil
     SetMacroActive(true)
     ResetSprayState()
-    LogMessage(string.format("[DINO V11] Active: %s [%s] | %d RPM | Stand: %.2f | Crouch: %.2f | H-Bias: %.3f",
+    LogMessage(string.format("[DINO V12] Active: %s [%s] | %d RPM | Stand: %.2f | Crouch: %.2f | H-Bias: %.3f",
         found.name, found.type, found.rpm or 0,
         found.tuner and found.tuner.stand or 1.0,
         found.tuner and found.tuner.crouch or 0.8,
@@ -1231,7 +1255,7 @@ function OnEvent(event, arg)
     if event == "MOUSE_BUTTON_PRESSED" then
         if arg == 1 then
             -- Ignore synthetic echo events queued within 45ms of a macro ending
-            if is_firing or (GetRunningTime() - last_macro_end_time < 45) then
+            if is_firing or GetRunningTime() - last_macro_end_time < 45 or not IsMouseButtonPressed(1) then
                 return
             end
             local can_fire = recoil_active and current_weapon
@@ -1249,12 +1273,15 @@ function OnEvent(event, arg)
                     emergency_off_requested = false
                     if current_weapon.type == "AUTO" then
                         ExecuteAutoRecoil(current_weapon)
-                    elseif current_weapon.type == "DMR" then
+                    elseif current_weapon.type == "DMR" and not DMR_AUTO_TAP then
                         ExecuteDMRRecoil(current_weapon)
+                    elseif current_weapon.type == "DMR" then
+                        RunAutoTrigger(ExecuteDMRRecoil, current_weapon)
                     elseif current_weapon.type == "BURST" then
-                        ExecuteBurstRecoil(current_weapon)
+                        RunAutoTrigger(ExecuteBurstRecoil, current_weapon)
                     end
                     last_fire_end = GetRunningTime()
+                    last_macro_end_time = last_fire_end
                     is_firing = false
                     if emergency_off_requested then
                         emergency_off_requested = false
@@ -1270,7 +1297,7 @@ function OnEvent(event, arg)
             current_weapon = nil
             current_weapon_id = nil
             ResetSprayState()
-            LogMessage("[DINO V11] State: Standby")
+            LogMessage("[DINO V12] State: Standby")
             return
         end
 
@@ -1303,10 +1330,10 @@ function OnEvent(event, arg)
         else
             LogMessage("----------------------------------------------------------------")
         end
-        LogMessage("[DINO V11] System Initialized (UE4 Cubic Hermite Spline Engine)")
-        LogMessage(string.format("[DINO V11] Config: DPI=%d | Sens=%.2f | Gamma=%.2f | H-Strength=%.2f",
+        LogMessage("[DINO V12] System Initialized (UE4 Cubic Hermite Spline Engine)")
+        LogMessage(string.format("[DINO V12] Config: DPI=%d | Sens=%.2f | Gamma=%.2f | H-Strength=%.2f",
             MOUSE_DPI, SensSetting, SplineResponseGamma, HorizontalStrength))
-        LogMessage(string.format("[DINO V11] Toggles: Crouch=%s | SteadyAim=%s | Attachments=%s (%s) | AutoTap=%s",
+        LogMessage(string.format("[DINO V12] Toggles: Crouch=%s | SteadyAim=%s | Attachments=%s (%s) | AutoTap=%s",
             EnableCrouchMode and "ON" or "OFF",
             EnableHoldBreath and "ON" or "OFF",
             EnableAttachments and "ON" or "OFF",
@@ -1315,7 +1342,7 @@ function OnEvent(event, arg)
         LogMessage("----------------------------------------------------------------")
 
     elseif event == "PROFILE_DEACTIVATED" then
-        ReleaseMouseButton(1)
+        ReleaseRepeatButton()
         SetMacroActive(false)
         ResetSprayState()
     end

@@ -126,13 +126,13 @@ document.addEventListener('DOMContentLoaded', function () {
   function renderLiveCode() {
     if (!liveCodeOutput) return;
 
-    const code = `-- DINO V11 - RECOIL COMPENSATION SYSTEM FOR PUBG PC (LOGITECH G HUB)
+    const code = `-- DINO V12 - RECOIL COMPENSATION SYSTEM FOR PUBG PC (LOGITECH G HUB)
 -- HARDWARE BASELINE: 800 DPI | SensSetting = 1.00 (In-Game Sens: 50) | Win Pointer: 6-11
 
 local MOUSE_DPI = 800
 local SensSetting = 1.00
 
--- Vertical-only trims . Tune in 0.01 steps for your ADS settings.
+-- Vertical-only trims. Tune in 0.01 steps for your ADS settings.
 local SprayVerticalGain = 1.04  -- Full-auto and burst
 local DMRVerticalGain   = 1.05  -- Per tap, independent of the refire cadence
 
@@ -153,6 +153,7 @@ local HorizontalStrength = ${configState.horizontal.toFixed(2)}          -- Mast
 
 -- State Management
 local WEAPON_TOGGLE_MODE        = "${configState.toggleMode}"  -- "ANY" or "SAME"
+local DIRECT_MACRO_OFF_BUTTON   = nil    -- Instant standby mouse button (e.g. 3 for Middle Mouse Click, or nil)
 local SYNC_CAPSLOCK_LED         = ${configState.capsLed}   -- Sync physical CapsLock LED
 local REQUIRE_CAPSLOCK_FOR_FIRE = ${configState.capsFire}  -- Hardware safety lock
 local ENABLE_LOGGING            = ${configState.logging}   -- Telemetry to G Hub console`;

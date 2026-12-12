@@ -4,7 +4,7 @@ All notable changes, architectural enhancements, ballistic calibrations, and bug
 
 The format is structured in reverse-chronological order (newest release first) following standard software release guidelines.
 
-[![Latest Release](https://img.shields.io/badge/Latest-v11.0-00C853?style=for-the-badge)](#v110--dmr-hermite-spline-engine-magazine-tracking--vertical-gain-calibration)
+[![Latest Release](https://img.shields.io/badge/Latest-v12.0-00C853?style=for-the-badge)](#v120--phase-locked-sub-tick-integrator-groza-vss-splines--unified-auto-trigger)
 [![Platform](https://img.shields.io/badge/Platform-Logitech%20G%20Hub%20Lua-00A8FF?style=for-the-badge)](#)
 [![PUBG Version](https://img.shields.io/badge/PUBG%20PC-v44+-FF6F00?style=for-the-badge)](#)
 [![License](https://img.shields.io/badge/License-MIT-607D8B?style=for-the-badge)](#)
@@ -13,6 +13,7 @@ The format is structured in reverse-chronological order (newest release first) f
 
 ## Quick Navigation
 
+* [v12.0 — Phase-Locked Sub-Tick Integrator, Groza-VSS Splines & Unified Auto-Trigger](#v120--phase-locked-sub-tick-integrator-groza-vss-splines--unified-auto-trigger)
 * [v11.0 — DMR Hermite Spline Engine, Magazine Tracking & Vertical Gain Calibration](#v110--dmr-hermite-spline-engine-magazine-tracking--vertical-gain-calibration)
 * [v10.0 — UE4 Cubic Hermite Spline Engine & Full Ballistic Overhaul](#v100--ue4-cubic-hermite-spline-engine--full-ballistic-overhaul)
 * [v9.2 — Weapon Tuner Calibration & Recoil Curve Refinements](#v92--weapon-tuner-calibration--recoil-curve-refinements)
@@ -30,8 +31,29 @@ The format is structured in reverse-chronological order (newest release first) f
 
 ---
 
+## [v12.0] — Phase-Locked Sub-Tick Integrator, Groza-VSS Splines & Unified Auto-Trigger
+> **Release File:** [`Dino-V12.lua`](Dino-V12.lua)  
+> **Base Architecture:** Replaced discrete tick stepping in full-auto sprays with a millisecond phase-locked fractional integrator (`spray_phase_ms`), added native UE4 cubic Hermite splines for Groza and VSS Vintorez, unified DMR/burst auto-triggering under `pcall` safety wrappers, and recalibrated LMG stance and Mk14 EBR cadence timings.
+
+### Added
+* **Phase-Locked Sub-Tick Integrator (`ExecuteAutoRecoil`)**: Replaced integer tick counting (`spray_tick_count`) with continuous millisecond phase tracking (`spray_phase_ms`), integrating exact fractional curve segments across timer wake boundaries, capping stall catch-up to one shot interval (`catch_up_ms = math.floor(w.tbs_ms)`), and smoothly tapering retained phase across the 200ms–380ms burst recovery gap.
+* **Dedicated Groza & VSS UE4 Splines**: Added archived `UE4Splines.GROZA` and `UE4Splines.VSS` vertical and horizontal keyframe tables (replacing earlier `BERRYL` and `UMP9` curve proxies), calibrated to `base_scale = 4.785524` (`Groza`) and `base_scale = 2.794777` (`VSS Vintorez`).
+* **Unified Auto-Trigger Pipeline**: Consolidated DMR auto-tap and burst-fire mouse pulsing into `RunAutoTrigger`, `RepeatClickAt`, `TriggerHeld`, `WaitWhileFiring`, and `ReleaseRepeatButton` with `pcall`-guarded `EnablePrimaryMouseButtonEvents` restoration and clean release handling on `PROFILE_DEACTIVATED`.
+* **Capped Horizontal Spline Scaling (`GenerateSplineHorizontalBias`)**: Added a `max_scale` ceiling (default `1.0`) so wider lateral spread does not over-amplify unidirectional counter-drift (`math.huge` override preserved for `Mk14 EBR`).
+
+### Changed
+* **LMG Stance Multipliers Recalibrated (PUBG 44.1)**: Updated `WeaponTuner` crouch and prone scales relative to `standMod` (`M249`: `1.104` crouch / `0.44978` prone; `MG3`: `1.03529` crouch / `0.54871` prone; `RPD`: `1.224` crouch / `0.49867` prone).
+* **Mk14 EBR Cadence & Opening Step Calibration**: Tuned `Mk14 EBR` timing (`rpm = 400`, `tbs_ms = 150.0`, `tick_ms = 25`, `opening_ms = 1`) to pace its six `15 ms` curve steps across the `150 ms` shot interval.
+* **DMR Tap Pull & Interval Precision**: Increased base single-tap pulls for `Mini 14` (`17 -> 19`) and `Mk12` (`16 -> 18`), refined `tbs_ms` values (`Beryl M762`, `AUG A3`, `ACE32`, `FAMAS G2`, `UMP45 (UMP9)`, `JS9`), and updated console telemetry tags to `[DINO V12]`.
+
+### Removed
+* **Legacy Polling Fields & Cleanup Helpers**: Removed unused per-DMR `button_poll_ms` entries, `CleanupAutoTrigger`, and `RepeatPressIfHeld` in favor of the unified `RunAutoTrigger` / `RepeatClickAt` scheduler.
+* **Dino-V11 Script Retired**: Removed `Dino-V11.lua` in favor of `Dino-V12.lua` on `main`.
+
+---
+
 ## [v11.0] — DMR Hermite Spline Engine, Magazine Tracking & Vertical Gain Calibration
-> **Release File:** [`Dino-V11.lua`](Dino-V11.lua)  
+> **Release File:** `Dino-V11.lua`  
 > **Base Architecture:** Complete mathematical calibration of semi-automatic Designated Marksman Rifles onto the UE4 cubic Hermite spline curve pipeline. Integrated magazine capacity tracking, reload gap detection, and vertical gain multipliers for ADS tuning.
 
 ### Added
@@ -44,7 +66,7 @@ The format is structured in reverse-chronological order (newest release first) f
 ---
 
 ## [v10.0] — UE4 Cubic Hermite Spline Engine & Full Ballistic Overhaul
-> **Release File:** [`Dino-V10.lua`](Dino-V10.lua)  
+> **Release File:** `Dino-V10.lua`  
 > **Base Architecture:** Transitioned engine to Unreal Engine 4 cubic Hermite spline interpolation model. Keyframe evaluation provides exact mathematically continuous curve matching for vertical rise, horizontal sway, and recovery dynamics.
 
 ### Added
@@ -202,33 +224,36 @@ The format is structured in reverse-chronological order (newest release first) f
 
 ## Comprehensive Feature Matrix
 
-| Feature / Architectural Milestone | v1.0 | v2.0 | v3.0 | v4.0 | v5.0 | v6.0 | v7.0 | v8.0 | v9.0-v9.2 | v10.0 | v11.0 |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Modifier Keybind System (+100 to +600)** | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
-| **Compound Modifiers (+700 to +1200)** | — | — | — | — | — | — | — | Yes | Yes | Yes | Yes |
-| **Smooth Progressive Decay Shaper** | — | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
-| **First-Bullet Kick Mitigation** | — | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
-| **Multi-Click Burst Memory** | — | — | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
-| **Spray Transfer Detection** | — | — | — | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
-| **Elapsed-Time Tick Compensation** | — | — | — | — | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
-| **Centralized WeaponTuner Panel** | — | — | — | — | — | Yes | Yes | Yes | Yes | Yes | Yes |
-| **RPD 7.62mm LMG Profile** | — | — | — | — | — | — | Yes | Yes | Yes | Yes | Yes |
-| **Full Active Arsenal (32+ Weapons)** | — | — | — | — | — | — | — | Yes | Yes | Yes | Yes |
-| **Dedicated Per-Weapon DMR Engine** | — | — | — | — | — | Generic | Generic | Yes | Yes | Yes | Yes |
-| **Burst-Fire Engine (Mutant & M16A4)** | — | — | — | — | — | — | — | Yes | Yes | Yes | Yes |
-| **Direct Middle-Click Standby** | — | — | — | — | — | — | — | Yes | Yes | Yes | Yes |
-| **Extended Full Spray Recoil Hold** | — | — | — | — | — | — | — | Yes | Yes | Yes | Yes |
-| **Zero-Allocation File-Scope State** | — | — | — | — | — | — | — | Yes | Yes | Yes | Yes |
-| **Sub-Pixel Float Remainder Accumulator** | — | — | — | — | — | — | — | Yes | Yes | Yes | Yes |
-| **Transparent Micro H-Bias** | — | — | — | — | — | — | — | Yes | Yes | Yes | Yes |
-| **Headshot Center-Lock (Ticks 1-8: 0.0)** | — | — | — | — | — | — | — | Yes | Yes | Yes | Yes |
-| **Continuous Full-Auto Recoil Hold** | — | — | — | — | — | — | — | — | Yes | Yes | Yes |
-| **UE4 Hermite Cubic Spline Engine** | — | — | — | — | — | — | — | — | — | Yes | Yes |
-| **Game-Calibrated Stance Multipliers** | — | — | — | — | — | — | — | — | — | Yes | Yes |
-| **Compound Attachment Pool Scaling** | — | — | — | — | — | — | — | — | — | Yes | Yes |
-| **DMR Cubic Hermite Spline Evaluation** | — | — | — | — | — | — | — | — | — | — | Yes |
-| **Magazine Capacity Tracking & Reload Gate** | — | — | — | — | — | — | — | — | — | — | Yes |
-| **ADS Vertical Gain Trims (Spray/DMR)** | — | — | — | — | — | — | — | — | — | — | Yes |
+| Feature / Architectural Milestone | v1.0 | v2.0 | v3.0 | v4.0 | v5.0 | v6.0 | v7.0 | v8.0 | v9.0-v9.2 | v10.0 | v11.0 | v12.0 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Modifier Keybind System (+100 to +600)** | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| **Compound Modifiers (+700 to +1200)** | — | — | — | — | — | — | — | Yes | Yes | Yes | Yes | Yes |
+| **Smooth Progressive Decay Shaper** | — | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| **First-Bullet Kick Mitigation** | — | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| **Multi-Click Burst Memory** | — | — | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| **Spray Transfer Detection** | — | — | — | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| **Elapsed-Time Tick Compensation** | — | — | — | — | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| **Centralized WeaponTuner Panel** | — | — | — | — | — | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| **RPD 7.62mm LMG Profile** | — | — | — | — | — | — | Yes | Yes | Yes | Yes | Yes | Yes |
+| **Full Active Arsenal (32+ Weapons)** | — | — | — | — | — | — | — | Yes | Yes | Yes | Yes | Yes |
+| **Dedicated Per-Weapon DMR Engine** | — | — | — | — | — | Generic | Generic | Yes | Yes | Yes | Yes | Yes |
+| **Burst-Fire Engine (Mutant & M16A4)** | — | — | — | — | — | — | — | Yes | Yes | Yes | Yes | Yes |
+| **Direct Middle-Click Standby** | — | — | — | — | — | — | — | Yes | Yes | Yes | Yes | Yes |
+| **Extended Full Spray Recoil Hold** | — | — | — | — | — | — | — | Yes | Yes | Yes | Yes | Yes |
+| **Zero-Allocation File-Scope State** | — | — | — | — | — | — | — | Yes | Yes | Yes | Yes | Yes |
+| **Sub-Pixel Float Remainder Accumulator** | — | — | — | — | — | — | — | Yes | Yes | Yes | Yes | Yes |
+| **Transparent Micro H-Bias** | — | — | — | — | — | — | — | Yes | Yes | Yes | Yes | Yes |
+| **Headshot Center-Lock (Ticks 1-8: 0.0)** | — | — | — | — | — | — | — | Yes | Yes | Yes | Yes | Yes |
+| **Continuous Full-Auto Recoil Hold** | — | — | — | — | — | — | — | — | Yes | Yes | Yes | Yes |
+| **UE4 Hermite Cubic Spline Engine** | — | — | — | — | — | — | — | — | — | Yes | Yes | Yes |
+| **Game-Calibrated Stance Multipliers** | — | — | — | — | — | — | — | — | — | Yes | Yes | Yes |
+| **Compound Attachment Pool Scaling** | — | — | — | — | — | — | — | — | — | Yes | Yes | Yes |
+| **DMR Cubic Hermite Spline Evaluation** | — | — | — | — | — | — | — | — | — | — | Yes | Yes |
+| **Magazine Capacity Tracking & Reload Gate** | — | — | — | — | — | — | — | — | — | — | Yes | Yes |
+| **ADS Vertical Gain Trims (Spray/DMR)** | — | — | — | — | — | — | — | — | — | — | Yes | Yes |
+| **Phase-Locked Sub-Tick Integrator** | — | — | — | — | — | — | — | — | — | — | — | Yes |
+| **Dedicated Groza & VSS UE4 Splines** | — | — | — | — | — | — | — | — | — | — | — | Yes |
+| **Unified Auto-Trigger Pipeline** | — | — | — | — | — | — | — | — | — | — | — | Yes |
 
 ---
 
